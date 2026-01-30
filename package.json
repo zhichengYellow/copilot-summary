@@ -2,7 +2,7 @@
   "name": "copilot-summary",
   "displayName": "Copilot Summary",
   "description": "Export Copilot Chat summaries to Hexo.",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "publisher": "binyellow",
   "engines": {
     "vscode": "^1.85.0"
