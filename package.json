@@ -1,0 +1,63 @@
+{
+  "name": "copilot-summary",
+  "displayName": "Copilot Summary",
+  "description": "Export Copilot Chat summaries to Hexo.",
+  "version": "0.0.1",
+  "publisher": "binyellow",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:copilotSummary.exportToHexo"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "copilotSummary.exportToHexo",
+        "title": "Copilot Summary: Export to Hexo"
+      }
+    ],
+    "configuration": {
+      "title": "Copilot Summary",
+      "properties": {
+        "copilotSummary.chatSessionGlobs": {
+          "type": "array",
+          "default": [
+            "/Users/binyellow/Library/Application Support/Code/User/workspaceStorage/**/chatSessions/*.json",
+            "/Users/binyellow/Library/Application Support/Code/User/globalStorage/emptyWindowChatSessions/*.json"
+          ],
+          "description": "Glob patterns for Copilot Chat session JSON files."
+        },
+        "copilotSummary.hexoOutputDir": {
+          "type": "string",
+          "default": "/Users/binyellow/s/source/_posts/agent-summary/",
+          "description": "Hexo output directory for Markdown files."
+        },
+        "copilotSummary.lastCheckpointPath": {
+          "type": "string",
+          "default": "~/.copilot-summary/checkpoint.json",
+          "description": "Checkpoint file path for incremental export."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/vscode": "^1.85.0",
+    "eslint": "^8.57.0",
+    "typescript": "^5.4.5"
+  },
+  "dependencies": {
+    "fast-glob": "^3.3.2"
+  }
+}
