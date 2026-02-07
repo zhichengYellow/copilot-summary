@@ -2,4 +2,3 @@
 **/*.map
 .vscode/**
 .github/**
-node_modules/**

@@ -3,13 +3,20 @@
   "displayName": "Copilot Summary",
   "description": "Export Copilot Chat summaries to Hexo.",
   "version": "1.0.0",
-  "publisher": "binyellow",
+  "publisher": "zhichengYellow",
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
   ],
+  "extensionKind": [
+    "ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhichengYellow/copilot-summary.git"
+  },
   "activationEvents": [
     "onCommand:copilotSummary.exportToHexo"
   ],
