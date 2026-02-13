@@ -4,6 +4,7 @@ import { ChatSession, ClassificationResult } from "./types";
 
 export interface WriteOptions {
   outputDir: string;
+  outputTarget: "hexo" | "markdown";
   classification: ClassificationResult;
   date: Date;
   summarySource: "openai" | "heuristic";
@@ -24,27 +25,11 @@ export async function writeMarkdown(session: ChatSession, options: WriteOptions)
   const date = options.date;
   const dateStr = formatDate(date);
   const dateTimeStr = date.toISOString();
-  const tags = limitTags(["copilot", "agent", ...options.classification.tags]).map((t) => `  - ${t}`);
-  const categories = options.classification.categories;
   const slug = buildSlug(options.slugSource ?? "", options.classification.tags);
 
-  const content = `---\n` +
-    `title: Copilot Summary - ${dateStr}\n` +
-    `date: ${dateTimeStr}\n` +
-    `summary_source: ${options.summarySource}\n` +
-    `tags:\n${tags.join("\n")}\n` +
-    `categories:\n` +
-    `  - ${categories[0] ?? "Agent"}\n` +
-    `  - ${categories[1] ?? "Summary"}\n` +
-    `---\n\n` +
-    `## 本次问题概览\n` +
-    `${options.summaryLines.map((line) => `- ${line}`).join("\n")}\n\n` +
-    `## 关键结论\n` +
-    `${options.conclusions.map((line) => `- ${line}`).join("\n")}\n\n` +
-    `## 重要片段\n` +
-    `${options.highlights.map((line) => `- ${line}`).join("\n")}\n\n` +
-    `## 后续待办\n` +
-    `${options.todos.map((line) => `- ${line}`).join("\n")}\n`;
+  const content = options.outputTarget === "markdown"
+    ? buildPlainMarkdown(options, dateStr, dateTimeStr)
+    : buildHexoMarkdown(options, dateStr, dateTimeStr);
 
   await fs.mkdir(options.outputDir, { recursive: true });
   const filename = `copilot-summary-${dateStr}-${slug || session.id || "session"}.md`;
@@ -55,6 +40,45 @@ export async function writeMarkdown(session: ChatSession, options: WriteOptions)
   }
   await fs.writeFile(targetPath, content, "utf8");
   return { path: targetPath, written: true, created: existing === null };
+}
+
+function buildHexoMarkdown(options: WriteOptions, dateStr: string, dateTimeStr: string): string {
+  const tags = limitTags(["copilot", "agent", ...options.classification.tags]).map((t) => `  - ${t}`);
+  const categories = options.classification.categories;
+  return `---\n` +
+    `title: Copilot Summary - ${dateStr}\n` +
+    `date: ${dateTimeStr}\n` +
+    `summary_source: ${options.summarySource}\n` +
+    `tags:\n${tags.join("\n")}\n` +
+    `categories:\n` +
+    `  - ${categories[0] ?? "Agent"}\n` +
+    `  - ${categories[1] ?? "Summary"}\n` +
+    `---\n\n` +
+    buildBody(options);
+}
+
+function buildPlainMarkdown(options: WriteOptions, dateStr: string, dateTimeStr: string): string {
+  const tags = limitTags(["copilot", "agent", ...options.classification.tags]);
+  const categories = options.classification.categories;
+  const header = [
+    `# Copilot Summary - ${dateStr}`,
+    `- date: ${dateTimeStr}`,
+    `- summary_source: ${options.summarySource}`,
+    `- tags: ${tags.join(", ")}`,
+    `- categories: ${(categories[0] ?? "Agent")}, ${(categories[1] ?? "Summary")}`,
+  ].join("\n");
+  return `${header}\n\n${buildBody(options)}`;
+}
+
+function buildBody(options: WriteOptions): string {
+  return `## 本次问题概览\n` +
+    `${options.summaryLines.map((line) => `- ${line}`).join("\n")}\n\n` +
+    `## 关键结论\n` +
+    `${options.conclusions.map((line) => `- ${line}`).join("\n")}\n\n` +
+    `## 重要片段\n` +
+    `${options.highlights.map((line) => `- ${line}`).join("\n")}\n\n` +
+    `## 后续待办\n` +
+    `${options.todos.map((line) => `- ${line}`).join("\n")}\n`;
 }
 
 async function readIfExists(filePath: string): Promise<string | null> {

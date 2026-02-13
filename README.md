@@ -1,13 +1,13 @@
 # Copilot Summary
 
-将本地 Copilot Chat 会话增量导出为 Hexo Markdown。
+将本地 Copilot Chat 会话增量导出为 Hexo 或通用 Markdown。
 
 ## 2.0 版本范围
 - 读取本地 chatSessions JSON（workspaceStorage / emptyWindowChatSessions）
 - checkpoint 增量处理（可关闭）
 - **加密脱敏**：密钥/Token/PII 哈希化脱敏
 - 关键词分类与标签
-- 输出 Hexo Front Matter + Markdown
+- 输出 Hexo Front Matter 或通用 Markdown
 - 文件名基于关键词 slug
 - 支持 OpenAI 兼容 API（如硅基流动）
 
@@ -29,22 +29,27 @@
 	- `copilotSummary.chatSessionGlobs` 指向 chatSessions。
 3. **设置输出目录**
 	- `copilotSummary.hexoOutputDir` 指向 Hexo 的 `_posts` 目录。
+	- `copilotSummary.outputTarget` 设为 `markdown` 时使用 `copilotSummary.markdownOutputDir`。
 4. **配置硅基流动（OpenAI 兼容）**
 	- `copilotSummary.llmProvider`: `openai`
 	- `copilotSummary.llmEndpoint`: `https://api.siliconflow.cn/v1/chat/completions`
 	- `copilotSummary.llmModel`: `deepseek-ai/DeepSeek-V3`
 	- `copilotSummary.llmApiKey`: 你的 API Key
-5. **控制 LLM 范围**
+5. **选择输出方式**
+	- `copilotSummary.outputTarget`: `hexo` 或 `markdown`
+6. **控制 LLM 范围**
 	- `copilotSummary.llmScope`: `latest`（仅最新）或 `all`（全部）。
-6. **执行导出**
+7. **执行导出**
 	- 命令：`Copilot Summary: Export to Hexo`
-7. **验证效果**
+8. **验证效果**
 	- 文章 front matter 中 `summary_source` 为 `openai` 表示已走 API。
 	- 若为 `heuristic`，说明 LLM 失败，查看开发者工具 Console 中 `[copilot-summary]` 日志。
 
 ## 配置项
 - `copilotSummary.chatSessionGlobs`
 - `copilotSummary.hexoOutputDir`
+- `copilotSummary.markdownOutputDir`
+- `copilotSummary.outputTarget` (hexo | markdown)
 - `copilotSummary.lastCheckpointPath`
 - `copilotSummary.useCheckpoint`
 - `copilotSummary.llmProvider` (none | openai)

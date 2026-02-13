@@ -84,7 +84,8 @@ export function activate(context: vscode.ExtensionContext) {
       const summarySource = llmSummary ? "openai" : "heuristic";
 
       const result = await writeMarkdown(session, {
-        outputDir: config.hexoOutputDir,
+        outputDir: config.outputTarget === "markdown" ? config.markdownOutputDir : config.hexoOutputDir,
+        outputTarget: config.outputTarget,
         classification,
         date: new Date(mtimeMs),
         summarySource,
@@ -115,8 +116,9 @@ export function activate(context: vscode.ExtensionContext) {
     }
 
     console.log(`[copilot-summary] export done, created ${outputCount}, updated ${updatedCount}`);
+    const targetLabel = config.outputTarget === "markdown" ? "Markdown" : "Hexo";
     vscode.window.showInformationMessage(
-      `Copilot Summary: 新增 ${outputCount}，更新 ${updatedCount} 个会话到 Hexo。`,
+      `Copilot Summary: 新增 ${outputCount}，更新 ${updatedCount} 个会话到 ${targetLabel}。`,
     );
   });
 

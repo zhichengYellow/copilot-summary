@@ -1,8 +1,8 @@
 {
   "name": "copilot-summary",
   "displayName": "Copilot Summary",
-  "description": "Export Copilot Chat summaries to Hexo.",
-  "version": "2.0.0",
+  "description": "Export Copilot Chat summaries to Hexo or Markdown.",
+  "version": "2.1.0",
   "publisher": "zhichengYellow",
   "engines": {
     "vscode": "^1.85.0"
@@ -43,6 +43,17 @@
           "type": "string",
           "default": "/Users/binyellow/s/source/_posts/agent-summary/",
           "description": "Hexo output directory for Markdown files."
+        },
+        "copilotSummary.markdownOutputDir": {
+          "type": "string",
+          "default": "~/Documents/copilot-summary/",
+          "description": "Output directory for plain Markdown files."
+        },
+        "copilotSummary.outputTarget": {
+          "type": "string",
+          "enum": ["hexo", "markdown"],
+          "default": "hexo",
+          "description": "Output target format."
         },
         "copilotSummary.lastCheckpointPath": {
           "type": "string",
