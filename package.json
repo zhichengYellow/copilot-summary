@@ -2,7 +2,7 @@
   "name": "copilot-summary",
   "displayName": "Copilot Summary",
   "description": "Export Copilot Chat summaries to Hexo.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "publisher": "zhichengYellow",
   "engines": {
     "vscode": "^1.85.0"
@@ -48,6 +48,43 @@
           "type": "string",
           "default": "~/.copilot-summary/checkpoint.json",
           "description": "Checkpoint file path for incremental export."
+        },
+        "copilotSummary.useCheckpoint": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable incremental export using checkpoint. Disable to export all sessions every run."
+        },
+        "copilotSummary.llmProvider": {
+          "type": "string",
+          "enum": ["none", "openai"],
+          "default": "none",
+          "description": "LLM provider for summary generation."
+        },
+        "copilotSummary.llmScope": {
+          "type": "string",
+          "enum": ["none", "latest", "all"],
+          "default": "latest",
+          "description": "Which sessions should use the LLM."
+        },
+        "copilotSummary.llmEndpoint": {
+          "type": "string",
+          "default": "https://api.openai.com/v1/chat/completions",
+          "description": "OpenAI-compatible chat completions endpoint."
+        },
+        "copilotSummary.llmModel": {
+          "type": "string",
+          "default": "gpt-4o-mini",
+          "description": "OpenAI-compatible model name for summary generation."
+        },
+        "copilotSummary.llmApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional API key for LLM endpoint."
+        },
+        "copilotSummary.llmApiKeyEnv": {
+          "type": "string",
+          "default": "",
+          "description": "Optional environment variable name for LLM API key."
         }
       }
     }

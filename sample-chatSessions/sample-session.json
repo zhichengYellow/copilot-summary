@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "sessionId": "sample-ollama-session",
+  "createdAt": "2026-02-07T10:00:00.000Z",
+  "updatedAt": "2026-02-07T10:05:00.000Z",
+  "requests": [
+    {
+      "requestId": "request-1",
+      "message": {
+        "text": "请帮我把一个 Node.js API 项目容器化并给出 Dockerfile 和部署步骤。"
+      },
+      "response": [
+        {
+          "kind": "text",
+          "value": "可以。建议使用多阶段构建，并将 NODE_ENV 设为 production。"
+        }
+      ]
+    },
+    {
+      "requestId": "request-2",
+      "message": {
+        "text": "另外需要 Redis 缓存，并给出 docker-compose 配置。"
+      },
+      "response": [
+        {
+          "kind": "text",
+          "value": "可以在 compose 中添加 redis 服务，并设置应用环境变量指向 redis://redis:6379。"
+        }
+      ]
+    },
+    {
+      "requestId": "request-3",
+      "message": {
+        "text": "最后把部署步骤整理成简短的清单。"
+      },
+      "response": [
+        {
+          "kind": "text",
+          "value": "1) 编写 Dockerfile 2) 编写 docker-compose.yml 3) docker compose up -d。"
+        }
+      ]
+    }
+  ]
+}

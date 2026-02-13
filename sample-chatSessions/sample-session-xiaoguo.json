@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "sessionId": "sample-xiaoguo-session",
+  "createdAt": "2026-02-13T09:30:00.000Z",
+  "updatedAt": "2026-02-13T09:38:00.000Z",
+  "requests": [
+    {
+      "requestId": "request-1",
+      "message": {
+        "text": "小郭说要把现有 Node.js 服务改成 API 方式调用第三方大模型，请给一个最小改造清单。"
+      },
+      "response": [
+        {
+          "kind": "text",
+          "value": "建议步骤：1) 抽离 LLM 接口层 2) 配置 endpoint/model/key 3) 统一错误处理与重试 4) 记录调用日志。"
+        }
+      ]
+    },
+    {
+      "requestId": "request-2",
+      "message": {
+        "text": "请补充一段示例配置，并说明 API Key 放哪里。"
+      },
+      "response": [
+        {
+          "kind": "text",
+          "value": "示例：llmProvider=openai，llmEndpoint=https://api.xxx/v1/chat/completions，llmModel=xxx，llmApiKey=***。API Key 建议放在用户设置或环境变量中。"
+        }
+      ]
+    },
+    {
+      "requestId": "request-3",
+      "message": {
+        "text": "最后给出下一步 TODO 清单，发给小郭。"
+      },
+      "response": [
+        {
+          "kind": "text",
+          "value": "TODO: 1) 确认供应商配额 2) 配置密钥并校验 3) 运行一次导出验证。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import * as fs from "fs/promises";
+import * as crypto from "crypto";
 import { getConfig } from "./config";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { expandGlobs } from "./globber";
@@ -7,56 +8,116 @@ import { readChatSession } from "./reader";
 import { sanitize } from "./sanitize";
 import { classify } from "./classify";
 import { writeMarkdown } from "./writer";
+import { generateSummary } from "./llm";
+import { ChatSession } from "./types";
 
 export function activate(context: vscode.ExtensionContext) {
   console.log("[copilot-summary] extension activated");
   const command = vscode.commands.registerCommand("copilotSummary.exportToHexo", async () => {
     console.log("[copilot-summary] export command invoked");
     const config = getConfig();
-    const checkpoint = await loadCheckpoint(config.lastCheckpointPath);
+    const checkpoint = config.useCheckpoint
+      ? await loadCheckpoint(config.lastCheckpointPath)
+      : { lastProcessedAt: 0, exportedSessions: {} };
     const files = await expandGlobs(config.chatSessionGlobs);
 
     console.log(`[copilot-summary] matched ${files.length} session files`);
 
     let latestProcessedAt = checkpoint.lastProcessedAt;
     let outputCount = 0;
+    let updatedCount = 0;
+
+    const candidates: Array<{
+      file: string;
+      mtimeMs: number;
+      session: ChatSession;
+      sessionKey: string;
+      sessionStamp: number;
+      sanitized: string;
+      contentHash: string;
+    }> = [];
+    let checkpointDirty = false;
 
     for (const file of files) {
       const stat = await fs.stat(file);
-      if (stat.mtimeMs <= checkpoint.lastProcessedAt) {
-        continue;
-      }
 
       const session = await readChatSession(file);
       if (!session) {
         continue;
       }
 
+      const sessionKey = session.id ?? session.sourceFile;
+      const sessionStamp = getSessionStamp(session, stat.mtimeMs);
       const combined = session.messages.map((msg) => `${msg.role ?? ""} ${msg.content}`.trim()).join("\n");
       const sanitized = sanitize(combined);
-      const classification = classify(sanitized);
-      const summaryLines = buildSummaryLines(session, 3);
-      const highlights = buildHighlights(session, 5);
+      const contentHash = hashContent(sanitized);
 
-      await writeMarkdown(session, {
+      if (config.useCheckpoint && checkpoint.exportedSessions) {
+        const previous = checkpoint.exportedSessions[sessionKey];
+        if (previous && previous.hash && previous.hash === contentHash) {
+          continue;
+        }
+        if (previous && previous.stamp >= sessionStamp && previous.hash === contentHash) {
+          continue;
+        }
+      }
+
+      candidates.push({ file, mtimeMs: stat.mtimeMs, session, sessionKey, sessionStamp, sanitized, contentHash });
+    }
+
+    const latestStamp = candidates.reduce((max, item) => Math.max(max, item.sessionStamp), 0);
+
+    for (const item of candidates) {
+      const { mtimeMs, session, sessionKey, sessionStamp, sanitized, contentHash } = item;
+      const classification = classify(sanitized);
+      const shouldUseLlm =
+        config.llmProvider === "openai" &&
+        config.llmScope !== "none" &&
+        (config.llmScope === "all" || sessionStamp === latestStamp);
+      const llmSummary = shouldUseLlm ? await generateSummary(sanitized, config) : null;
+      const summaryLines = llmSummary?.overview?.length ? llmSummary.overview : buildSummaryLines(session, 3);
+      const highlights = llmSummary?.highlights?.length ? llmSummary.highlights : buildHighlights(session, 5);
+      const conclusions = llmSummary?.conclusions?.length
+        ? llmSummary.conclusions
+        : buildConclusions(session, highlights, 3);
+      const todos = llmSummary?.todos?.length ? llmSummary.todos : buildTodos(session, 3);
+      const summarySource = llmSummary ? "openai" : "heuristic";
+
+      const result = await writeMarkdown(session, {
         outputDir: config.hexoOutputDir,
         classification,
-        date: new Date(stat.mtimeMs),
+        date: new Date(mtimeMs),
+        summarySource,
         summaryLines,
+        conclusions,
         highlights,
-        slugSource: `${summaryLines.join(" ")} ${highlights.join(" ")}`,
+        todos,
+        slugSource: `${summaryLines.join(" ")} ${highlights.join(" ")} ${conclusions.join(" ")}`,
       });
 
-      outputCount += 1;
-      latestProcessedAt = Math.max(latestProcessedAt, stat.mtimeMs);
+      if (result.created) {
+        outputCount += 1;
+      } else if (result.written) {
+        updatedCount += 1;
+      }
+      latestProcessedAt = Math.max(latestProcessedAt, mtimeMs);
+      if (config.useCheckpoint && checkpoint.exportedSessions) {
+        checkpoint.exportedSessions[sessionKey] = { stamp: sessionStamp, hash: contentHash };
+        checkpointDirty = true;
+      }
     }
 
-    if (latestProcessedAt !== checkpoint.lastProcessedAt) {
-      await saveCheckpoint(config.lastCheckpointPath, { lastProcessedAt: latestProcessedAt });
+    if (config.useCheckpoint && (latestProcessedAt !== checkpoint.lastProcessedAt || checkpointDirty)) {
+      await saveCheckpoint(config.lastCheckpointPath, {
+        lastProcessedAt: latestProcessedAt,
+        exportedSessions: checkpoint.exportedSessions ?? {},
+      });
     }
 
-    console.log(`[copilot-summary] export done, wrote ${outputCount} summaries`);
-    vscode.window.showInformationMessage(`Copilot Summary: 导出 ${outputCount} 个会话到 Hexo。`);
+    console.log(`[copilot-summary] export done, created ${outputCount}, updated ${updatedCount}`);
+    vscode.window.showInformationMessage(
+      `Copilot Summary: 新增 ${outputCount}，更新 ${updatedCount} 个会话到 Hexo。`,
+    );
   });
 
   context.subscriptions.push(command);
@@ -85,6 +146,31 @@ function buildHighlights(
   }
   const lines = pickDistinct(candidates, 220, maxLines);
   return lines.length ? lines : ["..."];
+}
+
+function buildConclusions(
+  session: { messages: { content: string; role?: string }[] },
+  highlights: string[],
+  maxLines: number,
+): string[] {
+  const assistantCandidates = collectCandidates(session, "assistant");
+  const picked = pickDistinct(assistantCandidates, 160, maxLines);
+  if (picked.length) {
+    return picked;
+  }
+  const fallback = highlights.slice(0, maxLines);
+  return fallback.length ? fallback : ["..."];
+}
+
+function buildTodos(session: { messages: { content: string; role?: string }[] }, maxLines: number): string[] {
+  const candidates = collectCandidates(session, "user");
+  const todoCandidates = candidates.filter((line) => /(需要|待|TODO|下一步|请|要)/.test(line));
+  const picked = pickDistinct(todoCandidates, 140, maxLines);
+  if (picked.length) {
+    return picked;
+  }
+  const fallback = pickDistinct(candidates, 140, maxLines);
+  return fallback.length ? fallback : ["..."];
 }
 
 function collectCandidates(
@@ -255,4 +341,21 @@ function truncate(input: string, maxLength: number): string {
     return input;
   }
   return `${input.slice(0, maxLength - 1)}…`;
+}
+
+function hashContent(input: string): string {
+  return crypto.createHash("sha1").update(input).digest("hex");
+}
+
+function getSessionStamp(session: { updatedAt?: string | number }, fallback: number): number {
+  if (typeof session.updatedAt === "number") {
+    return session.updatedAt;
+  }
+  if (typeof session.updatedAt === "string") {
+    const parsed = Date.parse(session.updatedAt);
+    if (!Number.isNaN(parsed)) {
+      return parsed;
+    }
+  }
+  return fallback;
 }

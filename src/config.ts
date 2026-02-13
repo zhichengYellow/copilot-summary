@@ -6,6 +6,13 @@ export interface CopilotSummaryConfig {
   chatSessionGlobs: string[];
   hexoOutputDir: string;
   lastCheckpointPath: string;
+  useCheckpoint: boolean;
+  llmProvider: "none" | "openai";
+  llmScope: "none" | "latest" | "all";
+  llmEndpoint: string;
+  llmModel: string;
+  llmApiKey: string;
+  llmApiKeyEnv: string;
 }
 
 const DEFAULT_CONFIG: CopilotSummaryConfig = {
@@ -15,6 +22,13 @@ const DEFAULT_CONFIG: CopilotSummaryConfig = {
   ],
   hexoOutputDir: "/Users/binyellow/s/source/_posts/agent-summary/",
   lastCheckpointPath: "~/.copilot-summary/checkpoint.json",
+  useCheckpoint: true,
+  llmProvider: "none",
+  llmScope: "latest",
+  llmEndpoint: "https://api.openai.com/v1/chat/completions",
+  llmModel: "gpt-4o-mini",
+  llmApiKey: "",
+  llmApiKeyEnv: "",
 };
 
 export function getConfig(): CopilotSummaryConfig {
@@ -22,10 +36,24 @@ export function getConfig(): CopilotSummaryConfig {
   const chatSessionGlobs = cfg.get<string[]>("chatSessionGlobs", DEFAULT_CONFIG.chatSessionGlobs);
   const hexoOutputDir = cfg.get<string>("hexoOutputDir", DEFAULT_CONFIG.hexoOutputDir);
   const lastCheckpointPath = cfg.get<string>("lastCheckpointPath", DEFAULT_CONFIG.lastCheckpointPath);
+  const useCheckpoint = cfg.get<boolean>("useCheckpoint", DEFAULT_CONFIG.useCheckpoint);
+  const llmProvider = cfg.get<"none" | "openai">("llmProvider", DEFAULT_CONFIG.llmProvider);
+  const llmScope = cfg.get<"none" | "latest" | "all">("llmScope", DEFAULT_CONFIG.llmScope);
+  const llmEndpoint = cfg.get<string>("llmEndpoint", DEFAULT_CONFIG.llmEndpoint);
+  const llmModel = cfg.get<string>("llmModel", DEFAULT_CONFIG.llmModel);
+  const llmApiKey = cfg.get<string>("llmApiKey", DEFAULT_CONFIG.llmApiKey);
+  const llmApiKeyEnv = cfg.get<string>("llmApiKeyEnv", DEFAULT_CONFIG.llmApiKeyEnv);
   return {
     chatSessionGlobs,
     hexoOutputDir: expandHome(hexoOutputDir),
     lastCheckpointPath: expandHome(lastCheckpointPath),
+    useCheckpoint,
+    llmProvider,
+    llmScope,
+    llmEndpoint,
+    llmModel,
+    llmApiKey,
+    llmApiKeyEnv,
   };
 }
 

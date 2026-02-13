@@ -14,6 +14,7 @@ export interface ChatSession {
 
 export interface Checkpoint {
   lastProcessedAt: number;
+  exportedSessions?: Record<string, { stamp: number; hash: string }>;
 }
 
 export interface ClassificationResult {

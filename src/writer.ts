@@ -6,12 +6,21 @@ export interface WriteOptions {
   outputDir: string;
   classification: ClassificationResult;
   date: Date;
+  summarySource: "openai" | "heuristic";
   summaryLines: string[];
+  conclusions: string[];
   highlights: string[];
+  todos: string[];
   slugSource?: string;
 }
 
-export async function writeMarkdown(session: ChatSession, options: WriteOptions): Promise<string> {
+export interface WriteResult {
+  path: string;
+  written: boolean;
+  created: boolean;
+}
+
+export async function writeMarkdown(session: ChatSession, options: WriteOptions): Promise<WriteResult> {
   const date = options.date;
   const dateStr = formatDate(date);
   const dateTimeStr = date.toISOString();
@@ -22,6 +31,7 @@ export async function writeMarkdown(session: ChatSession, options: WriteOptions)
   const content = `---\n` +
     `title: Copilot Summary - ${dateStr}\n` +
     `date: ${dateTimeStr}\n` +
+    `summary_source: ${options.summarySource}\n` +
     `tags:\n${tags.join("\n")}\n` +
     `categories:\n` +
     `  - ${categories[0] ?? "Agent"}\n` +
@@ -30,17 +40,29 @@ export async function writeMarkdown(session: ChatSession, options: WriteOptions)
     `## 本次问题概览\n` +
     `${options.summaryLines.map((line) => `- ${line}`).join("\n")}\n\n` +
     `## 关键结论\n` +
-    `- ...\n\n` +
+    `${options.conclusions.map((line) => `- ${line}`).join("\n")}\n\n` +
     `## 重要片段\n` +
     `${options.highlights.map((line) => `- ${line}`).join("\n")}\n\n` +
     `## 后续待办\n` +
-    `- ...\n`;
+    `${options.todos.map((line) => `- ${line}`).join("\n")}\n`;
 
   await fs.mkdir(options.outputDir, { recursive: true });
   const filename = `copilot-summary-${dateStr}-${slug || session.id || "session"}.md`;
   const targetPath = path.join(options.outputDir, sanitizeFilename(filename));
+  const existing = await readIfExists(targetPath);
+  if (existing === content) {
+    return { path: targetPath, written: false, created: false };
+  }
   await fs.writeFile(targetPath, content, "utf8");
-  return targetPath;
+  return { path: targetPath, written: true, created: existing === null };
+}
+
+async function readIfExists(filePath: string): Promise<string | null> {
+  try {
+    return await fs.readFile(filePath, "utf8");
+  } catch {
+    return null;
+  }
 }
 
 function limitTags(tags: string[], maxTags = 6): string[] {
